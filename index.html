@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GANTAC — Wearable Art</title>
+  <title>GANTAC — Giyilebilir Sanat</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     /* =====================================================
@@ -19,6 +20,9 @@
       --white:         #FFFFFF;
       --ink-gray:      #7A7A7A;
       --divider:       #D8D0C4;
+      --danger:        #8B2E2E;
+      --danger-light:  #F9ECEC;
+      --success:       #2E6B47;
 
       --font-serif:   'Georgia', 'Times New Roman', serif;
       --font-sans:    'Helvetica Neue', 'Arial', sans-serif;
@@ -36,9 +40,7 @@
        RESET & BASE
     ===================================================== */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
     html { scroll-behavior: smooth; font-size: 16px; }
-
     body {
       background: var(--canvas-beige);
       color: var(--charcoal);
@@ -47,573 +49,447 @@
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
-
     img { display: block; max-width: 100%; }
-    a  { color: inherit; text-decoration: none; }
+    a   { color: inherit; text-decoration: none; }
     button { cursor: pointer; font-family: inherit; border: none; outline: none; }
 
     /* =====================================================
        NAVIGATION
     ===================================================== */
     #navbar {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
+      position: sticky; top: 0; z-index: 1000;
       height: var(--nav-h);
       background: rgba(245, 240, 232, 0.92);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--divider);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between;
       padding: 0 clamp(1.25rem, 5vw, 4rem);
     }
-
     .nav-logo {
       font-family: var(--font-serif);
-      font-size: 1.6rem;
-      letter-spacing: 0.28em;
-      color: var(--charcoal);
-      font-weight: 400;
-      user-select: none;
+      font-size: 1.6rem; letter-spacing: 0.28em;
+      color: var(--charcoal); font-weight: 400; user-select: none;
     }
-
     .nav-logo span {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      background: var(--denim-blue);
-      border-radius: 50%;
-      margin-left: 3px;
-      vertical-align: middle;
-      margin-bottom: 3px;
+      display: inline-block; width: 6px; height: 6px;
+      background: var(--denim-blue); border-radius: 50%;
+      margin-left: 3px; vertical-align: middle; margin-bottom: 3px;
     }
-
     .nav-links {
-      display: flex;
-      align-items: center;
-      gap: clamp(1rem, 3vw, 2.5rem);
-      list-style: none;
+      display: flex; align-items: center;
+      gap: clamp(1rem, 3vw, 2.5rem); list-style: none;
     }
-
     .nav-links a {
-      font-size: 0.78rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--charcoal-soft);
-      font-weight: 500;
-      position: relative;
-      padding-bottom: 3px;
+      font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--charcoal-soft); font-weight: 500;
+      position: relative; padding-bottom: 3px;
       transition: color var(--transition);
     }
-
     .nav-links a::after {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 0;
-      width: 0; height: 1px;
-      background: var(--denim-blue);
+      content: ''; position: absolute; bottom: 0; left: 0;
+      width: 0; height: 1px; background: var(--denim-blue);
       transition: width var(--transition);
     }
-
     .nav-links a:hover,
     .nav-links a.active { color: var(--denim-blue); }
     .nav-links a:hover::after,
     .nav-links a.active::after { width: 100%; }
-
     .nav-links .admin-link {
-      padding: 0.42rem 1rem;
-      background: var(--denim-blue);
-      color: var(--white);
-      border-radius: var(--radius-sm);
+      padding: 0.42rem 1rem; background: var(--denim-blue);
+      color: var(--white); border-radius: var(--radius-sm);
       letter-spacing: 0.1em;
       transition: background var(--transition), transform var(--transition);
     }
-
     .nav-links .admin-link::after { display: none; }
     .nav-links .admin-link:hover { background: var(--denim-mid); transform: translateY(-1px); color: var(--white); }
 
-    /* Mobile hamburger */
     .nav-toggle {
-      display: none;
-      flex-direction: column;
-      gap: 5px;
-      background: none;
-      padding: 4px;
+      display: none; flex-direction: column; gap: 5px;
+      background: none; padding: 4px;
     }
     .nav-toggle span {
-      display: block;
-      width: 24px; height: 2px;
-      background: var(--charcoal);
-      transition: var(--transition);
+      display: block; width: 24px; height: 2px;
+      background: var(--charcoal); transition: var(--transition);
     }
 
     /* =====================================================
-       VIEWS — show/hide
+       VIEWS
     ===================================================== */
     .view { display: none; animation: fadeIn 0.4s ease; }
     .view.active { display: block; }
-
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(10px); }
       to   { opacity: 1; transform: translateY(0); }
     }
 
     /* =====================================================
-       HERO (Products page header)
+       HERO
     ===================================================== */
     .hero {
       text-align: center;
       padding: clamp(3rem, 8vw, 6rem) clamp(1.25rem, 5vw, 4rem) clamp(2rem, 5vw, 3.5rem);
       border-bottom: 1px solid var(--divider);
     }
-
     .hero-eyebrow {
-      font-size: 0.7rem;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      color: var(--ink-gray);
-      margin-bottom: 1rem;
+      font-size: 0.7rem; letter-spacing: 0.28em; text-transform: uppercase;
+      color: var(--ink-gray); margin-bottom: 1rem;
     }
-
     .hero-title {
       font-family: var(--font-serif);
       font-size: clamp(2.4rem, 6vw, 4.2rem);
-      font-weight: 400;
-      color: var(--charcoal);
-      line-height: 1.2;
-      margin-bottom: 1.2rem;
+      font-weight: 400; color: var(--charcoal);
+      line-height: 1.2; margin-bottom: 1.2rem;
     }
-
     .hero-sub {
-      max-width: 520px;
-      margin: 0 auto;
-      color: var(--ink-gray);
-      font-size: 0.97rem;
+      max-width: 520px; margin: 0 auto;
+      color: var(--ink-gray); font-size: 0.97rem;
     }
 
     /* =====================================================
-       FILTER BAR
+       PRODUCTS SECTION & FILTER BAR
     ===================================================== */
-    .filter-bar {
-      display: flex;
-      justify-content: center;
-      gap: 0.6rem;
-      padding: 2rem clamp(1.25rem, 5vw, 4rem) 0;
-      flex-wrap: wrap;
+    .products-section {
+      padding: clamp(2rem, 4vw, 3rem) clamp(1.25rem, 5vw, 4rem) clamp(3rem, 6vw, 5rem);
     }
-
+    .filter-bar {
+      display: flex; align-items: center;
+      gap: 0.6rem; margin-bottom: 2rem; flex-wrap: wrap;
+    }
     .filter-btn {
-      padding: 0.45rem 1.3rem;
-      font-size: 0.75rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      border: 1px solid var(--divider);
-      background: transparent;
-      color: var(--charcoal-soft);
-      border-radius: 2rem;
+      padding: 0.45rem 1.3rem; font-size: 0.75rem;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      border: 1px solid var(--divider); background: transparent;
+      color: var(--charcoal-soft); border-radius: 2rem;
       transition: all var(--transition);
     }
-
     .filter-btn:hover,
     .filter-btn.active {
-      background: var(--denim-blue);
-      border-color: var(--denim-blue);
-      color: var(--white);
+      background: var(--denim-blue); border-color: var(--denim-blue); color: var(--white);
     }
 
     /* =====================================================
        PRODUCT GRID
     ===================================================== */
-    .products-section {
-      padding: clamp(2rem, 4vw, 3rem) clamp(1.25rem, 5vw, 4rem) clamp(3rem, 6vw, 5rem);
-    }
-
     #product-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: clamp(1.2rem, 2.5vw, 2rem);
     }
-
-    /* PRODUCT CARD */
     .product-card {
-      background: var(--white);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      box-shadow: var(--shadow-card);
+      background: var(--white); border-radius: var(--radius-md);
+      overflow: hidden; box-shadow: var(--shadow-card);
       transition: transform var(--transition), box-shadow var(--transition);
-      display: flex;
-      flex-direction: column;
+      display: flex; flex-direction: column;
     }
+    .product-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
 
-    .product-card:hover {
-      transform: translateY(-5px);
-      box-shadow: var(--shadow-hover);
-    }
-
+    /* Fixed image: 700 × 1200 (7:12 ratio) */
     .card-img-wrap {
-      overflow: hidden;
-      aspect-ratio: 3 / 3.6;
-      background: var(--canvas-light);
-      position: relative;
+      overflow: hidden; width: 100%; aspect-ratio: 7 / 12;
+      background: var(--canvas-light); position: relative;
     }
-
     .card-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      width: 100%; height: 100%; object-fit: cover; object-position: center top;
       transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
     }
-
-    .product-card:hover .card-img-wrap img { transform: scale(1.07); }
-
+    .product-card:hover .card-img-wrap img { transform: scale(1.06); }
     .card-badge {
-      position: absolute;
-      top: 12px; left: 12px;
-      font-size: 0.62rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      background: rgba(43, 61, 92, 0.88);
-      color: var(--white);
-      padding: 0.28rem 0.72rem;
-      border-radius: 2rem;
-      backdrop-filter: blur(6px);
+      position: absolute; top: 12px; left: 12px;
+      font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase;
+      background: rgba(43, 61, 92, 0.88); color: var(--white);
+      padding: 0.28rem 0.72rem; border-radius: 2rem; backdrop-filter: blur(6px);
     }
-
     .card-body {
-      padding: 1.3rem 1.4rem 1.6rem;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
+      padding: 1.3rem 1.4rem 1.6rem; flex: 1;
+      display: flex; flex-direction: column;
     }
-
     .card-title {
-      font-family: var(--font-serif);
-      font-size: 1.1rem;
-      font-weight: 400;
-      color: var(--charcoal);
-      margin-bottom: 0.45rem;
-      line-height: 1.35;
+      font-family: var(--font-serif); font-size: 1.1rem;
+      font-weight: 400; color: var(--charcoal);
+      margin-bottom: 0.45rem; line-height: 1.35;
     }
-
     .card-desc {
-      font-size: 0.84rem;
-      color: var(--ink-gray);
-      line-height: 1.65;
-      margin-bottom: 1.2rem;
-      flex: 1;
+      font-size: 0.84rem; color: var(--ink-gray);
+      line-height: 1.65; flex: 1;
     }
-
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-
+    .card-footer { margin-top: 1.2rem; }
     .card-price {
-      font-family: var(--font-serif);
-      font-size: 1.15rem;
-      color: var(--charcoal);
-      font-weight: 400;
-      white-space: nowrap;
+      font-family: var(--font-serif); font-size: 1.15rem;
+      color: var(--charcoal); font-weight: 400;
     }
 
-    .card-btn {
-      font-size: 0.71rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      padding: 0.5rem 1.1rem;
-      border: 1.5px solid var(--denim-blue);
-      color: var(--denim-blue);
-      background: transparent;
-      border-radius: var(--radius-sm);
-      transition: all var(--transition);
-      white-space: nowrap;
-    }
-
-    .card-btn:hover {
-      background: var(--denim-blue);
-      color: var(--white);
+    /* Empty/loading state */
+    .grid-state {
+      grid-column: 1 / -1; text-align: center;
+      padding: 4rem 0; color: var(--ink-gray); font-size: 0.95rem;
     }
 
     /* =====================================================
        ABOUT VIEW
     ===================================================== */
     #view-about {
-      max-width: 780px;
-      margin: 0 auto;
+      max-width: 780px; margin: 0 auto;
       padding: clamp(3rem, 7vw, 5.5rem) clamp(1.25rem, 5vw, 3rem);
     }
-
     .about-label {
-      font-size: 0.68rem;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-      color: var(--denim-blue);
-      margin-bottom: 2.5rem;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
+      font-size: 0.68rem; letter-spacing: 0.3em; text-transform: uppercase;
+      color: var(--denim-blue); margin-bottom: 2.5rem;
+      display: flex; align-items: center; gap: 0.75rem;
     }
-
     .about-label::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--divider);
-      max-width: 80px;
+      content: ''; flex: 1; height: 1px;
+      background: var(--divider); max-width: 80px;
     }
-
-    /* Markdown output styles */
-    #about-content h1,
-    #about-content h2,
-    #about-content h3 {
-      font-family: var(--font-serif);
-      font-weight: 400;
-      color: var(--charcoal);
-      margin-top: 2.2rem;
-      margin-bottom: 0.8rem;
-      line-height: 1.25;
+    #about-content h1, #about-content h2, #about-content h3 {
+      font-family: var(--font-serif); font-weight: 400;
+      color: var(--charcoal); margin-top: 2.2rem; margin-bottom: 0.8rem; line-height: 1.25;
     }
-
     #about-content h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); margin-top: 0; }
     #about-content h2 { font-size: clamp(1.3rem, 3vw, 1.75rem); }
     #about-content h3 { font-size: 1.15rem; }
-
-    #about-content p {
-      color: var(--charcoal-soft);
-      font-size: 0.97rem;
-      line-height: 1.85;
-      margin-bottom: 1.4rem;
-    }
-
+    #about-content p { color: var(--charcoal-soft); font-size: 0.97rem; line-height: 1.85; margin-bottom: 1.4rem; }
     #about-content strong { color: var(--charcoal); font-weight: 600; }
     #about-content em    { font-style: italic; color: var(--denim-mid); }
-
     #about-content blockquote {
-      border-left: 3px solid var(--denim-blue);
-      padding: 0.6rem 1.5rem;
-      margin: 2rem 0;
-      background: var(--canvas-light);
+      border-left: 3px solid var(--denim-blue); padding: 0.6rem 1.5rem;
+      margin: 2rem 0; background: var(--canvas-light);
       border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     }
-
     #about-content blockquote p {
-      margin-bottom: 0;
-      font-family: var(--font-serif);
-      font-size: 1.07rem;
-      color: var(--denim-blue);
+      margin-bottom: 0; font-family: var(--font-serif);
+      font-size: 1.07rem; color: var(--denim-blue);
     }
-
-    #about-content ul, #about-content ol {
-      margin: 0 0 1.4rem 1.5rem;
-    }
-
-    #about-content li {
-      font-size: 0.97rem;
-      color: var(--charcoal-soft);
-      margin-bottom: 0.4rem;
-      line-height: 1.75;
-    }
-
-    #about-content hr {
-      border: none;
-      border-top: 1px solid var(--divider);
-      margin: 2.5rem 0;
-    }
+    #about-content ul, #about-content ol { margin: 0 0 1.4rem 1.5rem; }
+    #about-content li { font-size: 0.97rem; color: var(--charcoal-soft); margin-bottom: 0.4rem; line-height: 1.75; }
+    #about-content hr { border: none; border-top: 1px solid var(--divider); margin: 2.5rem 0; }
 
     /* =====================================================
-       ADMIN PANEL
+       ADMIN — GENEL
     ===================================================== */
     #view-admin {
       padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3rem);
     }
 
-    .admin-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 2rem;
-      flex-wrap: wrap;
-      gap: 1rem;
+    /* =====================================================
+       LOGIN FORMU
+    ===================================================== */
+    #admin-login {
+      max-width: 420px; margin: 0 auto;
+      padding: clamp(3rem, 6vw, 5rem) 0;
     }
-
-    .admin-title {
-      font-family: var(--font-serif);
-      font-size: 1.65rem;
-      font-weight: 400;
-      color: var(--charcoal);
+    .login-title {
+      font-family: var(--font-serif); font-size: 1.8rem;
+      font-weight: 400; color: var(--charcoal); margin-bottom: 0.4rem;
     }
-
-    .admin-subtitle {
-      font-size: 0.8rem;
-      color: var(--ink-gray);
-      margin-top: 0.2rem;
-      letter-spacing: 0.06em;
+    .login-sub {
+      font-size: 0.82rem; color: var(--ink-gray);
+      margin-bottom: 2.2rem; letter-spacing: 0.04em;
     }
-
-    .btn-save {
-      padding: 0.65rem 1.8rem;
-      background: var(--denim-blue);
-      color: var(--white);
-      font-size: 0.78rem;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      border-radius: var(--radius-sm);
-      transition: all var(--transition);
-      position: relative;
-      overflow: hidden;
+    .form-group {
+      margin-bottom: 1.2rem;
     }
-
-    .btn-save:hover { background: var(--denim-mid); transform: translateY(-1px); }
-
-    .btn-save.saved {
-      background: #3A7D55;
+    .form-label {
+      display: block; font-size: 0.72rem; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--ink-gray); margin-bottom: 0.45rem;
     }
-
-    .editor-split {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-      height: calc(100vh - 220px);
-      min-height: 420px;
+    .form-input {
+      width: 100%; padding: 0.7rem 0.9rem;
+      border: 1.5px solid var(--divider); border-radius: var(--radius-sm);
+      background: var(--white); font-family: var(--font-sans);
+      font-size: 0.92rem; color: var(--charcoal);
+      transition: border-color var(--transition); outline: none;
     }
-
-    .editor-pane, .preview-pane {
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      box-shadow: var(--shadow-card);
+    .form-input:focus { border-color: var(--denim-blue); }
+    .form-input[type="file"] {
+      padding: 0.55rem 0.9rem; cursor: pointer;
+      font-size: 0.84rem; color: var(--ink-gray);
     }
+    .btn-primary {
+      width: 100%; padding: 0.75rem 1.8rem;
+      background: var(--denim-blue); color: var(--white);
+      font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
+      border-radius: var(--radius-sm); transition: all var(--transition);
+      margin-top: 0.6rem;
+    }
+    .btn-primary:hover { background: var(--denim-mid); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .pane-label {
-      padding: 0.65rem 1.1rem;
-      font-size: 0.67rem;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--ink-gray);
-      background: var(--canvas-light);
+    /* =====================================================
+       ADMIN DASHBOARD
+    ===================================================== */
+    #admin-dashboard { display: none; }
+    #admin-dashboard.visible { display: block; }
+
+    .admin-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 2.5rem; flex-wrap: wrap; gap: 1rem;
+    }
+    .admin-topbar-left h2 {
+      font-family: var(--font-serif); font-size: 1.65rem;
+      font-weight: 400; color: var(--charcoal);
+    }
+    .admin-topbar-left p {
+      font-size: 0.8rem; color: var(--ink-gray); margin-top: 0.2rem;
+    }
+    .btn-logout {
+      padding: 0.45rem 1.1rem; border: 1.5px solid var(--divider);
+      background: transparent; color: var(--ink-gray);
+      font-size: 0.73rem; letter-spacing: 0.12em; text-transform: uppercase;
+      border-radius: var(--radius-sm); transition: all var(--transition);
+    }
+    .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* Admin tabs */
+    .admin-tabs {
+      display: flex; gap: 0; margin-bottom: 2rem;
       border-bottom: 1px solid var(--divider);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+    }
+    .admin-tab {
+      padding: 0.65rem 1.4rem; font-size: 0.76rem;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      background: transparent; color: var(--ink-gray);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px; transition: all var(--transition);
+    }
+    .admin-tab:hover { color: var(--denim-blue); }
+    .admin-tab.active { color: var(--denim-blue); border-bottom-color: var(--denim-blue); }
+
+    .admin-tab-panel { display: none; }
+    .admin-tab-panel.active { display: block; }
+
+    /* =====================================================
+       ADMIN — ÜRÜN YÖNETİMİ
+    ===================================================== */
+    .admin-section-title {
+      font-family: var(--font-serif); font-size: 1.2rem;
+      font-weight: 400; color: var(--charcoal); margin-bottom: 1.4rem;
     }
 
+    /* Ürün ekleme formu */
+    .product-form {
+      background: var(--white); border-radius: var(--radius-md);
+      padding: 1.6rem; box-shadow: var(--shadow-card); margin-bottom: 2.5rem;
+    }
+    .product-form-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1rem; margin-bottom: 1rem;
+    }
+    .product-form-grid .form-group { margin-bottom: 0; }
+    .product-form-grid .span-2 { grid-column: 1 / -1; }
+
+    .btn-add {
+      padding: 0.65rem 1.8rem; background: var(--denim-blue); color: var(--white);
+      font-size: 0.78rem; letter-spacing: 0.13em; text-transform: uppercase;
+      border-radius: var(--radius-sm); transition: all var(--transition);
+    }
+    .btn-add:hover { background: var(--denim-mid); transform: translateY(-1px); }
+    .btn-add:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    /* Ürün listesi */
+    .product-list {
+      display: flex; flex-direction: column; gap: 0.75rem;
+    }
+    .product-list-item {
+      display: flex; align-items: center; gap: 1rem;
+      background: var(--white); border-radius: var(--radius-md);
+      padding: 0.9rem 1.1rem; box-shadow: var(--shadow-card);
+    }
+    .product-list-img {
+      width: 52px; height: 70px; object-fit: cover;
+      border-radius: var(--radius-sm); flex-shrink: 0;
+      background: var(--canvas-light);
+    }
+    .product-list-info { flex: 1; min-width: 0; }
+    .product-list-name {
+      font-family: var(--font-serif); font-size: 0.97rem;
+      color: var(--charcoal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .product-list-meta {
+      font-size: 0.78rem; color: var(--ink-gray); margin-top: 0.15rem;
+    }
+    .btn-delete {
+      padding: 0.38rem 0.85rem; border: 1.5px solid var(--divider);
+      background: transparent; color: var(--ink-gray);
+      font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+      border-radius: var(--radius-sm); transition: all var(--transition); flex-shrink: 0;
+    }
+    .btn-delete:hover { background: var(--danger-light); border-color: var(--danger); color: var(--danger); }
+    .btn-delete:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* =====================================================
+       ADMIN — HAKKIMIZDA EDİTÖRÜ
+    ===================================================== */
+    .admin-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;
+    }
+    .btn-save {
+      padding: 0.65rem 1.8rem; background: var(--denim-blue); color: var(--white);
+      font-size: 0.78rem; letter-spacing: 0.13em; text-transform: uppercase;
+      border-radius: var(--radius-sm); transition: all var(--transition);
+    }
+    .btn-save:hover { background: var(--denim-mid); transform: translateY(-1px); }
+    .btn-save:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .editor-split {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1.5rem; height: calc(100vh - 340px); min-height: 420px;
+    }
+    .editor-pane, .preview-pane {
+      display: flex; flex-direction: column;
+      border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-card);
+    }
+    .pane-label {
+      padding: 0.65rem 1.1rem; font-size: 0.67rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--ink-gray); background: var(--canvas-light);
+      border-bottom: 1px solid var(--divider); display: flex; align-items: center; gap: 0.5rem;
+    }
     .pane-dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--denim-blue);
-      opacity: 0.55;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--denim-blue); opacity: 0.55;
     }
-
     #admin-editor {
-      flex: 1;
-      resize: none;
-      border: none;
-      background: var(--white);
-      font-family: var(--font-mono);
-      font-size: 0.86rem;
-      line-height: 1.75;
-      padding: 1.25rem;
-      color: var(--charcoal);
-      outline: none;
-      width: 100%;
+      flex: 1; resize: none; border: none; background: var(--white);
+      font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.75;
+      padding: 1.25rem; color: var(--charcoal); outline: none; width: 100%;
     }
-
-    #admin-editor::placeholder { color: var(--divider); }
-
-    .preview-pane {
-      background: var(--white);
-    }
-
+    .preview-pane { background: var(--white); }
     #admin-preview {
-      flex: 1;
-      overflow-y: auto;
-      padding: 1.25rem 1.5rem;
+      flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem;
     }
-
-    /* admin preview inherits about-content styles */
-    #admin-preview h1,
-    #admin-preview h2,
-    #admin-preview h3 {
-      font-family: var(--font-serif);
-      font-weight: 400;
-      color: var(--charcoal);
-      margin-top: 1.5rem;
-      margin-bottom: 0.6rem;
-      line-height: 1.25;
+    #admin-preview h1, #admin-preview h2, #admin-preview h3 {
+      font-family: var(--font-serif); font-weight: 400; color: var(--charcoal);
+      margin-top: 1.5rem; margin-bottom: 0.6rem; line-height: 1.25;
     }
-
     #admin-preview h1 { font-size: 1.7rem; margin-top: 0; }
     #admin-preview h2 { font-size: 1.25rem; }
     #admin-preview h3 { font-size: 1rem; }
-
-    #admin-preview p {
-      color: var(--charcoal-soft);
-      font-size: 0.9rem;
-      line-height: 1.8;
-      margin-bottom: 1rem;
-    }
-
+    #admin-preview p { color: var(--charcoal-soft); font-size: 0.9rem; line-height: 1.8; margin-bottom: 1rem; }
     #admin-preview strong { color: var(--charcoal); font-weight: 600; }
     #admin-preview em    { font-style: italic; color: var(--denim-mid); }
-
     #admin-preview blockquote {
-      border-left: 3px solid var(--denim-blue);
-      padding: 0.5rem 1.2rem;
-      margin: 1.5rem 0;
-      background: var(--canvas-light);
+      border-left: 3px solid var(--denim-blue); padding: 0.5rem 1.2rem;
+      margin: 1.5rem 0; background: var(--canvas-light);
       border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     }
+    #admin-preview blockquote p { margin-bottom: 0; font-family: var(--font-serif); font-size: 0.97rem; color: var(--denim-blue); }
+    #admin-preview ul, #admin-preview ol { margin: 0 0 1rem 1.4rem; }
+    #admin-preview li { font-size: 0.9rem; color: var(--charcoal-soft); margin-bottom: 0.3rem; }
+    #admin-preview hr { border: none; border-top: 1px solid var(--divider); margin: 1.5rem 0; }
 
-    #admin-preview blockquote p {
-      margin-bottom: 0;
-      font-family: var(--font-serif);
-      font-size: 0.97rem;
-      color: var(--denim-blue);
-    }
-
-    #admin-preview ul, #admin-preview ol {
-      margin: 0 0 1rem 1.4rem;
-    }
-
-    #admin-preview li {
-      font-size: 0.9rem;
-      color: var(--charcoal-soft);
-      margin-bottom: 0.3rem;
-    }
-
-    #admin-preview hr {
-      border: none;
-      border-top: 1px solid var(--divider);
-      margin: 1.5rem 0;
-    }
-
-    /* Saved toast */
+    /* =====================================================
+       TOAST
+    ===================================================== */
     .toast {
-      position: fixed;
-      bottom: 2rem;
-      right: 2rem;
-      padding: 0.8rem 1.5rem;
-      background: var(--charcoal);
-      color: var(--white);
-      border-radius: var(--radius-sm);
-      font-size: 0.8rem;
-      letter-spacing: 0.08em;
-      opacity: 0;
-      transform: translateY(8px);
-      transition: all 0.3s ease;
-      pointer-events: none;
-      z-index: 2000;
+      position: fixed; bottom: 2rem; right: 2rem;
+      padding: 0.8rem 1.5rem; background: var(--charcoal); color: var(--white);
+      border-radius: var(--radius-sm); font-size: 0.8rem; letter-spacing: 0.08em;
+      opacity: 0; transform: translateY(8px);
+      transition: all 0.3s ease; pointer-events: none; z-index: 2000;
+      max-width: 320px;
     }
-
-    .toast.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    .toast.error { background: var(--danger); }
 
     /* =====================================================
        FOOTER
@@ -621,60 +497,33 @@
     footer {
       border-top: 1px solid var(--divider);
       padding: 2.5rem clamp(1.25rem, 5vw, 4rem);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 1rem;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
     }
-
-    .footer-logo {
-      font-family: var(--font-serif);
-      font-size: 1.1rem;
-      letter-spacing: 0.22em;
-      color: var(--charcoal);
-    }
-
-    .footer-copy {
-      font-size: 0.75rem;
-      color: var(--ink-gray);
-      letter-spacing: 0.06em;
-    }
+    .footer-logo { font-family: var(--font-serif); font-size: 1.1rem; letter-spacing: 0.22em; color: var(--charcoal); }
+    .footer-copy  { font-size: 0.75rem; color: var(--ink-gray); letter-spacing: 0.06em; }
 
     /* =====================================================
        RESPONSIVE
     ===================================================== */
     @media (max-width: 768px) {
       .nav-links {
-        display: none;
-        position: absolute;
-        top: var(--nav-h);
-        left: 0; right: 0;
+        display: none; position: absolute; top: var(--nav-h); left: 0; right: 0;
+        flex-direction: column; align-items: flex-start;
         background: rgba(245, 240, 232, 0.98);
-        flex-direction: column;
-        padding: 1.5rem 2rem 2rem;
-        gap: 1.4rem;
+        padding: 1.5rem 2rem 2rem; gap: 1.4rem;
         border-bottom: 1px solid var(--divider);
         box-shadow: 0 8px 24px rgba(0,0,0,0.08);
       }
-
       .nav-links.open { display: flex; }
       .nav-toggle { display: flex; }
-
       #navbar { position: relative; }
-
-      .editor-split {
-        grid-template-columns: 1fr;
-        height: auto;
-      }
-
-      .editor-pane, .preview-pane {
-        height: 50vh;
-      }
+      .product-form-grid { grid-template-columns: 1fr; }
+      .product-form-grid .span-2 { grid-column: 1; }
+      .editor-split { grid-template-columns: 1fr; height: auto; }
+      .editor-pane, .preview-pane { height: 50vh; }
     }
-
-    @media (max-width: 480px) {
-      .card-footer { flex-direction: column; align-items: flex-start; }
+    @media (max-width: 540px) {
+      .product-list-item { flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -684,95 +533,156 @@
        NAVIGATION
   ===================================================== -->
   <header>
-    <nav id="navbar" role="navigation" aria-label="Main navigation">
-      <a class="nav-logo" href="#" data-view="products" aria-label="GANTAC home">
+    <nav id="navbar" role="navigation" aria-label="Ana navigasyon">
+      <a class="nav-logo" href="#" data-view="products" aria-label="GANTAC ana sayfa">
         GANTAC<span aria-hidden="true"></span>
       </a>
 
-      <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" id="nav-toggle">
+      <button class="nav-toggle" aria-label="Menüyü aç/kapat" aria-expanded="false" id="nav-toggle">
         <span></span><span></span><span></span>
       </button>
 
       <ul class="nav-links" id="nav-links" role="list">
-        <li><a href="#" data-view="products" class="active" aria-current="page">Products</a></li>
-        <li><a href="#" data-view="about">About</a></li>
-        <li><a href="#" data-view="admin" class="admin-link">Admin Panel</a></li>
+        <li><a href="#" data-view="products" class="active" aria-current="page">Ürünler</a></li>
+        <li><a href="#" data-view="about">Hakkımızda</a></li>
+        <li><a href="#" data-view="admin" class="admin-link">Yönetim Paneli</a></li>
       </ul>
     </nav>
   </header>
 
   <!-- =====================================================
-       MAIN CONTENT
+       MAIN
   ===================================================== -->
   <main>
 
-    <!-- PRODUCTS VIEW -->
-    <section id="view-products" class="view active" role="main" aria-label="Products">
-
+    <!-- ÜRÜNLER -->
+    <section id="view-products" class="view active" role="main" aria-label="Ürünler">
       <div class="hero">
-        <p class="hero-eyebrow">Handcrafted · One of a Kind · Wearable Art</p>
-        <h1 class="hero-title">Every Piece Tells a Story</h1>
-        <p class="hero-sub">Hand-painted canvas bags and denim jackets created with intention. No two pieces are ever alike.</p>
+        <p class="hero-eyebrow">El Yapımı · Tek Parça · Giyilebilir Sanat</p>
+        <h1 class="hero-title">Her Parça Bir Hikâye Anlatır</h1>
+        <p class="hero-sub">Ham kanvas çantalara ve denim ceketelere el ile boyanmış, eşsiz tasarımlar. Hiçbir iki parça birbirinin aynısı değildir.</p>
       </div>
-
-      <div class="filter-bar" role="group" aria-label="Filter products">
-        <button class="filter-btn active" data-filter="all">All Pieces</button>
-        <button class="filter-btn" data-filter="Bag">Canvas Bags</button>
-        <button class="filter-btn" data-filter="Denim Jacket">Denim Jackets</button>
-      </div>
-
       <div class="products-section">
-        <div id="product-grid" aria-label="Product catalog" role="list"></div>
+        <div class="filter-bar" id="filter-bar" role="group" aria-label="Ürün filtresi"></div>
+        <div id="product-grid" aria-label="Ürün kataloğu" role="list">
+          <p class="grid-state">Ürünler yükleniyor…</p>
+        </div>
       </div>
-
     </section>
 
-    <!-- ABOUT VIEW -->
-    <article id="view-about" class="view" aria-label="About GANTAC">
-      <p class="about-label">Our Story</p>
-      <div id="about-content" role="region" aria-live="polite"></div>
+    <!-- HAKKIMIZDA -->
+    <article id="view-about" class="view" aria-label="GANTAC Hakkında">
+      <p class="about-label">Hikâyemiz</p>
+      <div id="about-content" role="region" aria-live="polite">
+        <p style="color:var(--ink-gray);font-size:0.95rem;">İçerik yükleniyor…</p>
+      </div>
     </article>
 
-    <!-- ADMIN PANEL VIEW -->
-    <section id="view-admin" class="view" aria-label="Admin panel">
+    <!-- YÖNETİM PANELİ -->
+    <section id="view-admin" class="view" aria-label="Yönetim Paneli">
 
-      <div class="admin-header">
-        <div>
-          <h2 class="admin-title">Content Studio</h2>
-          <p class="admin-subtitle">Edit the About page — changes preview in real time</p>
-        </div>
-        <button class="btn-save" id="btn-save" aria-label="Save changes to About page">
-          Save Changes
-        </button>
+      <!-- GİRİŞ FORMU -->
+      <div id="admin-login">
+        <h2 class="login-title">Yönetici Girişi</h2>
+        <p class="login-sub">Devam etmek için e-posta ve şifrenizi girin.</p>
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="login-email">E-posta</label>
+            <input class="form-input" type="email" id="login-email" placeholder="ornek@gantac.com" required autocomplete="email" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="login-password">Şifre</label>
+            <input class="form-input" type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" />
+          </div>
+          <button class="btn-primary" type="submit" id="btn-login">Giriş Yap</button>
+        </form>
       </div>
 
-      <div class="editor-split">
+      <!-- YÖNETİM EKRANI -->
+      <div id="admin-dashboard">
 
-        <div class="editor-pane" role="region" aria-label="Markdown editor">
-          <div class="pane-label"><span class="pane-dot" aria-hidden="true"></span>Markdown Source</div>
-          <textarea id="admin-editor" aria-label="About page markdown source" placeholder="Start writing..."></textarea>
+        <div class="admin-topbar">
+          <div class="admin-topbar-left">
+            <h2>Yönetim Paneli</h2>
+            <p id="admin-user-email"></p>
+          </div>
+          <button class="btn-logout" id="btn-logout">Çıkış Yap</button>
         </div>
 
-        <div class="preview-pane" role="region" aria-label="Live preview">
-          <div class="pane-label"><span class="pane-dot" aria-hidden="true"></span>Live Preview</div>
-          <div id="admin-preview" aria-live="polite"></div>
+        <!-- SEKMELER -->
+        <div class="admin-tabs" role="tablist">
+          <button class="admin-tab active" data-tab="products" role="tab" aria-selected="true">Ürünler</button>
+          <button class="admin-tab" data-tab="about" role="tab" aria-selected="false">Hakkımızda</button>
         </div>
 
-      </div>
+        <!-- ÜRÜN YÖNETİMİ SEKMESİ -->
+        <div class="admin-tab-panel active" id="tab-products" role="tabpanel">
 
+          <h3 class="admin-section-title">Yeni Ürün Ekle</h3>
+          <div class="product-form">
+            <div class="product-form-grid">
+              <div class="form-group">
+                <label class="form-label" for="p-name">Ürün Adı</label>
+                <input class="form-input" type="text" id="p-name" placeholder="Soleil Kanvas Çanta" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="p-category">Kategori</label>
+                <input class="form-input" type="text" id="p-category" placeholder="Çanta" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="p-price">Fiyat</label>
+                <input class="form-input" type="text" id="p-price" placeholder="3.500 TL" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="p-file">Ürün Görseli</label>
+                <input class="form-input" type="file" id="p-file" accept="image/*" required />
+              </div>
+              <div class="form-group span-2">
+                <label class="form-label" for="p-description">Açıklama</label>
+                <input class="form-input" type="text" id="p-description" placeholder="Kısa bir ürün açıklaması…" required />
+              </div>
+            </div>
+            <button class="btn-add" id="btn-add-product">Ürünü Kaydet</button>
+          </div>
+
+          <h3 class="admin-section-title">Mevcut Ürünler</h3>
+          <div class="product-list" id="admin-product-list">
+            <p style="color:var(--ink-gray);font-size:0.9rem;">Yükleniyor…</p>
+          </div>
+        </div>
+
+        <!-- HAKKIMIZDA SEKMESİ -->
+        <div class="admin-tab-panel" id="tab-about" role="tabpanel">
+          <div class="admin-header">
+            <div>
+              <h3 class="admin-section-title" style="margin-bottom:0.2rem;">İçerik Editörü</h3>
+              <p style="font-size:0.8rem;color:var(--ink-gray);">Değişiklikler anında önizlenir</p>
+            </div>
+            <button class="btn-save" id="btn-save">Değişiklikleri Kaydet</button>
+          </div>
+          <div class="editor-split">
+            <div class="editor-pane" role="region">
+              <div class="pane-label"><span class="pane-dot" aria-hidden="true"></span>Markdown Kaynağı</div>
+              <textarea id="admin-editor" aria-label="Hakkımızda sayfası markdown kaynağı"></textarea>
+            </div>
+            <div class="preview-pane" role="region">
+              <div class="pane-label"><span class="pane-dot" aria-hidden="true"></span>Canlı Önizleme</div>
+              <div id="admin-preview" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /admin-dashboard -->
     </section>
 
   </main>
 
-  <!-- FOOTER -->
   <footer role="contentinfo">
     <span class="footer-logo">GANTAC</span>
-    <p class="footer-copy">© 2025 GANTAC Wearable Art. All rights reserved.</p>
+    <p class="footer-copy">© 2025 GANTAC Giyilebilir Sanat. Tüm hakları saklıdır.</p>
   </footer>
 
-  <!-- SAVE TOAST -->
-  <div class="toast" id="toast" role="status" aria-live="polite">Changes saved successfully</div>
-
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- =====================================================
        JAVASCRIPT
@@ -781,259 +691,424 @@
     'use strict';
 
     /* --------------------------------------------------
-       PRODUCT DATA
+       SUPABASE BAĞLANTISI
     -------------------------------------------------- */
-    const productsData = [
-      {
-        id: 1,
-        name: 'Soleil Canvas Tote',
-        category: 'Bag',
-        description: 'Sun-drenched brushstrokes in amber and ivory on raw canvas. A daily companion that carries your world in style.',
-        price: '3.500 TL',
-        imageUrl: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=600&q=80&fit=crop'
-      },
-      {
-        id: 2,
-        name: 'Indigo Bloom Jacket',
-        category: 'Denim Jacket',
-        description: 'Deep indigo washes meet hand-painted wildflower fields across a classic denim silhouette. Wearable, permanent art.',
-        price: '8.200 TL',
-        imageUrl: 'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=600&q=80&fit=crop'
-      },
-      {
-        id: 3,
-        name: 'Noir Sketch Crossbody',
-        category: 'Bag',
-        description: 'Minimalist charcoal line-art rendered on natural canvas. Architecture meets fashion in this understated crossbody.',
-        price: '2.900 TL',
-        imageUrl: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&q=80&fit=crop'
-      },
-      {
-        id: 4,
-        name: 'Terre Cotta Dreams Jacket',
-        category: 'Denim Jacket',
-        description: 'Earthy terracotta landscapes and abstract desert motifs hand-painted on an oversized denim jacket. Each piece unique.',
-        price: '9.800 TL',
-        imageUrl: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&q=80&fit=crop'
-      },
-      {
-        id: 5,
-        name: 'Azure Wave Shopper',
-        category: 'Bag',
-        description: 'Ocean-blue watercolor waves crash across a structured canvas shopper. Spacious, sturdy, and unmistakably original.',
-        price: '4.100 TL',
-        imageUrl: 'https://images.unsplash.com/photo-1566150905458-1bf1fc113f0d?w=600&q=80&fit=crop'
-      },
-      {
-        id: 6,
-        name: 'Midnight Garden Jacket',
-        category: 'Denim Jacket',
-        description: 'Botanicals in midnight ink — magnolias and trailing vines painted in fine detail on vintage-washed denim.',
-        price: '11.500 TL',
-        imageUrl: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600&q=80&fit=crop'
-      },
-      {
-        id: 7,
-        name: 'Raw Canvas Mini Bag',
-        category: 'Bag',
-        description: 'Compact and considered. Abstract brushmarks in raw sienna and antique white on untreated canvas.',
-        price: '2.200 TL',
-        imageUrl: 'https://images.unsplash.com/photo-1611286868180-14985cb02ade?w=600&q=80&fit=crop'
-      },
-      {
-        id: 8,
-        name: 'Cobalt Patchwork Jacket',
-        category: 'Denim Jacket',
-        description: 'Cobalt blue geometric patchwork hand-painted to simulate layered denim squares. A statement in structured art.',
-        price: '10.200 TL',
-        imageUrl: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600&q=80&fit=crop'
-      }
-    ];
+    const SUPABASE_URL = "https://jqwrguaidmjlychbpwvt.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_b-sJtw7Jsrp8XJnsLMEo8w_PkPt3hLh";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     /* --------------------------------------------------
-       ABOUT PAGE MARKDOWN
+       TOAST
     -------------------------------------------------- */
-    let aboutMarkdown = `# Wearable Art, Born from Instinct
-
-At **GANTAC**, we believe fashion is the most intimate form of self-expression. Every bag stitched and every jacket painted carries a piece of the artist's soul — and of yours.
-
----
-
-## Our Origin
-
-GANTAC began in a small Istanbul atelier, where a painter and a pattern-maker shared a table too narrow for both of them. Out of that beautiful collision came something neither expected: canvas and denim transformed into canvases for fine art.
-
-> *"Each piece is unique. Not as a marketing promise — but as an unchangeable truth."*
-
-We don't manufacture. We create.
-
----
-
-## The Process
-
-Every GANTAC piece begins with raw material — unbleached canvas or unwashed denim — and a conversation. We ask: what does this person carry? What world do they walk through? Then we paint.
-
-- **Hand-painted** using archival-grade acrylic and textile inks
-- **Sealed** with UV-resistant medium to protect colour integrity
-- **Signed** on the interior by the artist who created it
-
-No two pieces share the same brushstroke. This is not artisanal aesthetics; it is artisanal truth.
-
----
-
-## Sustainability
-
-We source canvas and denim from mills that meet rigorous environmental standards. Our pigments are water-based and non-toxic. Packaging is recycled kraft paper and natural twine — nothing more.
-
----
-
-## Commission a Piece
-
-Your vision, our hands. GANTAC accepts a limited number of bespoke commissions each season. [Contact us](mailto:hello@gantac.com) to begin a conversation about your one-of-a-kind creation.
-
----
-
-*GANTAC. Wear the art you are.*
-`;
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.toggle('error', isError);
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 3200);
+    }
 
     /* --------------------------------------------------
        VIEW ROUTER
     -------------------------------------------------- */
     const views      = document.querySelectorAll('.view');
-    const navLinks   = document.querySelectorAll('.nav-links a[data-view]');
-    const navLogoEl  = document.querySelector('.nav-logo');
+    const navAnchors = document.querySelectorAll('.nav-links a[data-view]');
 
     function showView(viewId) {
-      views.forEach(v => {
-        v.classList.toggle('active', v.id === `view-${viewId}`);
+      views.forEach(v => v.classList.toggle('active', v.id === `view-${viewId}`));
+      navAnchors.forEach(a => {
+        const active = a.dataset.view === viewId;
+        a.classList.toggle('active', active);
+        a.setAttribute('aria-current', active ? 'page' : 'false');
       });
-
-      navLinks.forEach(a => {
-        const isActive = a.dataset.view === viewId;
-        a.classList.toggle('active', isActive);
-        a.setAttribute('aria-current', isActive ? 'page' : 'false');
-      });
-
-      // Close mobile menu
       document.getElementById('nav-links').classList.remove('open');
       document.getElementById('nav-toggle').setAttribute('aria-expanded', 'false');
-
-      // Scroll to top
       window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      // If switching to about, ensure content is fresh
-      if (viewId === 'about') renderAbout();
-
-      // If switching to admin, prime the editor
-      if (viewId === 'admin') primeEditor();
     }
 
-    // Attach nav link events
     document.querySelectorAll('[data-view]').forEach(el => {
-      el.addEventListener('click', e => {
-        e.preventDefault();
-        showView(el.dataset.view);
+      el.addEventListener('click', e => { e.preventDefault(); showView(el.dataset.view); });
+    });
+
+    /* --------------------------------------------------
+       MOBİL MENU
+    -------------------------------------------------- */
+    document.getElementById('nav-toggle').addEventListener('click', () => {
+      const menu   = document.getElementById('nav-links');
+      const isOpen = menu.classList.toggle('open');
+      document.getElementById('nav-toggle').setAttribute('aria-expanded', String(isOpen));
+    });
+
+    /* --------------------------------------------------
+       ADMIN SEKMELERİ
+    -------------------------------------------------- */
+    document.querySelectorAll('.admin-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.admin-tab').forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        document.querySelectorAll('.admin-tab-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
       });
     });
 
     /* --------------------------------------------------
-       MOBILE MENU TOGGLE
+       AUTH — OTURUM YÖNETİMİ
     -------------------------------------------------- */
-    const navToggle = document.getElementById('nav-toggle');
-    navToggle.addEventListener('click', () => {
-      const menu     = document.getElementById('nav-links');
-      const isOpen   = menu.classList.toggle('open');
-      navToggle.setAttribute('aria-expanded', String(isOpen));
+    function showLoginScreen() {
+      document.getElementById('admin-login').style.display = 'block';
+      document.getElementById('admin-dashboard').classList.remove('visible');
+    }
+
+    function showDashboard(user) {
+      document.getElementById('admin-login').style.display = 'none';
+      document.getElementById('admin-dashboard').classList.add('visible');
+      document.getElementById('admin-user-email').textContent = user.email;
+      loadAdminProducts();
+      loadAboutEditor();
+    }
+
+    // Sayfa yüklenince mevcut oturumu kontrol et
+    sb.auth.getSession().then(({ data: { session } }) => {
+      if (session) showDashboard(session.user);
+      else showLoginScreen();
+    });
+
+    // Oturum değişikliklerini dinle (sekme yenileme, token yenilenme vb.)
+    sb.auth.onAuthStateChange((_event, session) => {
+      if (session) showDashboard(session.user);
+      else showLoginScreen();
+    });
+
+    /* GİRİŞ FORMU */
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn   = document.getElementById('btn-login');
+      const email = document.getElementById('login-email').value.trim();
+      const pass  = document.getElementById('login-password').value;
+      btn.disabled = true;
+      btn.textContent = 'Giriş yapılıyor…';
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) throw error;
+      } catch (err) {
+        showToast('Giriş başarısız: ' + err.message, true);
+        btn.disabled = false;
+        btn.textContent = 'Giriş Yap';
+      }
+    });
+
+    /* ÇIKIŞ */
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      showToast('Çıkış yapıldı.');
     });
 
     /* --------------------------------------------------
-       PRODUCT RENDERING
+       ÜRÜNLER — PUBLIC SAYFA
     -------------------------------------------------- */
+    let allProducts   = [];
     let currentFilter = 'all';
+
+    async function loadPublicProducts() {
+      try {
+        const { data, error } = await sb
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        allProducts = data || [];
+        buildFilterBar();
+        renderProducts('all');
+      } catch (err) {
+        document.getElementById('product-grid').innerHTML =
+          `<p class="grid-state" style="color:var(--danger);">Ürünler yüklenemedi: ${err.message}</p>`;
+      }
+    }
+
+    function buildFilterBar() {
+      const bar = document.getElementById('filter-bar');
+      bar.innerHTML = '';
+      const cats = [];
+      allProducts.forEach(p => { if (!cats.includes(p.category)) cats.push(p.category); });
+
+      const allBtn = document.createElement('button');
+      allBtn.className = 'filter-btn active';
+      allBtn.dataset.filter = 'all';
+      allBtn.textContent = 'Tüm Parçalar';
+      bar.appendChild(allBtn);
+
+      cats.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn';
+        btn.dataset.filter = cat;
+        btn.textContent = cat;
+        bar.appendChild(btn);
+      });
+
+      bar.addEventListener('click', e => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        bar.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderProducts(btn.dataset.filter);
+      });
+    }
 
     function renderProducts(filter = 'all') {
       currentFilter = filter;
       const grid     = document.getElementById('product-grid');
       const filtered = filter === 'all'
-        ? productsData
-        : productsData.filter(p => p.category === filter);
+        ? allProducts
+        : allProducts.filter(p => p.category === filter);
 
       if (!filtered.length) {
-        grid.innerHTML = '<p style="color:var(--ink-gray);grid-column:1/-1;text-align:center;padding:3rem 0;">No pieces found.</p>';
+        grid.innerHTML = '<p class="grid-state">Bu kategoride ürün bulunamadı.</p>';
         return;
       }
 
       grid.innerHTML = filtered.map(p => `
-        <article class="product-card" role="listitem" aria-label="${p.name}">
+        <article class="product-card" role="listitem" aria-label="${escHtml(p.name)}">
           <div class="card-img-wrap">
             <img
-              src="${p.imageUrl}"
-              alt="${p.name} — ${p.category}"
+              src="${escHtml(p.image_url)}"
+              alt="${escHtml(p.name)}"
               loading="lazy"
-              onerror="this.src='https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=600&q=80&fit=crop'"
+              width="700" height="1200"
+              onerror="this.src='https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=700&h=1200&q=85&fit=crop'"
             />
-            <span class="card-badge" aria-label="Category: ${p.category}">${p.category}</span>
+            <span class="card-badge">${escHtml(p.category)}</span>
           </div>
           <div class="card-body">
-            <h3 class="card-title">${p.name}</h3>
-            <p class="card-desc">${p.description}</p>
+            <h3 class="card-title">${escHtml(p.name)}</h3>
+            <p class="card-desc">${escHtml(p.description)}</p>
             <div class="card-footer">
-              <span class="card-price" aria-label="Price: ${p.price}">${p.price}</span>
-              <button class="card-btn" aria-label="View details for ${p.name}">View Details</button>
+              <span class="card-price" aria-label="${escHtml(p.price)}">${escHtml(p.price)}</span>
             </div>
           </div>
         </article>
       `).join('');
     }
 
-    // Filter buttons
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderProducts(btn.dataset.filter);
-      });
-    });
-
     /* --------------------------------------------------
-       ABOUT — MARKDOWN RENDER
+       HAKKIMIZDA — PUBLIC SAYFA
     -------------------------------------------------- */
-    function renderAbout() {
-      const container = document.getElementById('about-content');
-      container.innerHTML = marked.parse(aboutMarkdown);
+    let aboutMarkdown = '';
+
+    async function loadAboutPublic() {
+      try {
+        const { data, error } = await sb
+          .from('content')
+          .select('value')
+          .eq('key', 'about_page')
+          .single();
+        if (error) throw error;
+        aboutMarkdown = data.value || '';
+        document.getElementById('about-content').innerHTML = marked.parse(aboutMarkdown);
+      } catch (err) {
+        document.getElementById('about-content').innerHTML =
+          `<p style="color:var(--danger);font-size:0.95rem;">İçerik yüklenemedi: ${err.message}</p>`;
+      }
     }
 
     /* --------------------------------------------------
-       ADMIN PANEL
+       ADMİN — ÜRÜN LİSTESİ
     -------------------------------------------------- */
-    function primeEditor() {
-      const editor  = document.getElementById('admin-editor');
-      const preview = document.getElementById('admin-preview');
-      editor.value  = aboutMarkdown;
-      preview.innerHTML = marked.parse(aboutMarkdown);
+    async function loadAdminProducts() {
+      const list = document.getElementById('admin-product-list');
+      list.innerHTML = '<p style="color:var(--ink-gray);font-size:0.9rem;">Yükleniyor…</p>';
+      try {
+        const { data, error } = await sb
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        allProducts = data || [];
+        buildFilterBar();
+        renderProducts(currentFilter);
+
+        if (!allProducts.length) {
+          list.innerHTML = '<p style="color:var(--ink-gray);font-size:0.9rem;">Henüz ürün eklenmemiş.</p>';
+          return;
+        }
+
+        list.innerHTML = allProducts.map(p => `
+          <div class="product-list-item" data-id="${p.id}" data-img="${escHtml(p.image_url)}">
+            <img class="product-list-img"
+              src="${escHtml(p.image_url)}" alt="${escHtml(p.name)}"
+              onerror="this.src='https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=120&h=160&q=70&fit=crop'"
+            />
+            <div class="product-list-info">
+              <div class="product-list-name">${escHtml(p.name)}</div>
+              <div class="product-list-meta">${escHtml(p.category)} — ${escHtml(p.price)}</div>
+            </div>
+            <button class="btn-delete" data-id="${p.id}" data-img="${escHtml(p.image_url)}">Sil</button>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.btn-delete').forEach(btn => {
+          btn.addEventListener('click', () => deleteProduct(btn.dataset.id, btn.dataset.img, btn));
+        });
+      } catch (err) {
+        list.innerHTML = `<p style="color:var(--danger);font-size:0.9rem;">Ürünler yüklenemedi: ${err.message}</p>`;
+      }
+    }
+
+    /* --------------------------------------------------
+       ADMİN — ÜRÜN EKLE
+    -------------------------------------------------- */
+    document.getElementById('btn-add-product').addEventListener('click', async () => {
+      const name     = document.getElementById('p-name').value.trim();
+      const category = document.getElementById('p-category').value.trim();
+      const price    = document.getElementById('p-price').value.trim();
+      const desc     = document.getElementById('p-description').value.trim();
+      const fileEl   = document.getElementById('p-file');
+      const file     = fileEl.files[0];
+      const btn      = document.getElementById('btn-add-product');
+
+      if (!name || !category || !price || !desc || !file) {
+        showToast('Lütfen tüm alanları doldurun ve bir görsel seçin.', true);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Kaydediliyor…';
+
+      try {
+        // 1) Görseli Storage'a yükle
+        const ext      = file.name.split('.').pop();
+        const filePath = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+
+        const { error: uploadErr } = await sb.storage
+          .from('product-images')
+          .upload(filePath, file, { cacheControl: '3600', upsert: false });
+        if (uploadErr) throw uploadErr;
+
+        // 2) Public URL al
+        const { data: urlData } = sb.storage
+          .from('product-images')
+          .getPublicUrl(filePath);
+        const imageUrl = urlData.publicUrl;
+
+        // 3) Ürünü veritabanına kaydet
+        const { error: insertErr } = await sb
+          .from('products')
+          .insert({ name, category, price, description: desc, image_url: imageUrl });
+        if (insertErr) throw insertErr;
+
+        showToast('Ürün başarıyla eklendi.');
+        // Formu temizle
+        ['p-name','p-category','p-price','p-description'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+        fileEl.value = '';
+        await loadAdminProducts();
+      } catch (err) {
+        showToast('Hata: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ürünü Kaydet';
+      }
+    });
+
+    /* --------------------------------------------------
+       ADMİN — ÜRÜN SİL
+    -------------------------------------------------- */
+    async function deleteProduct(id, imageUrl, btn) {
+      if (!confirm('Bu ürünü silmek istediğinize emin misiniz?')) return;
+      btn.disabled = true;
+      btn.textContent = 'Siliniyor…';
+      try {
+        // 1) Storage'dan görseli sil
+        const filePath = imageUrl.split('/product-images/').pop();
+        if (filePath) {
+          const { error: storageErr } = await sb.storage
+            .from('product-images')
+            .remove([filePath]);
+          if (storageErr) console.warn('Görsel silinirken uyarı:', storageErr.message);
+        }
+
+        // 2) Veritabanından ürünü sil
+        const { error: deleteErr } = await sb
+          .from('products')
+          .delete()
+          .eq('id', id);
+        if (deleteErr) throw deleteErr;
+
+        showToast('Ürün silindi.');
+        await loadAdminProducts();
+      } catch (err) {
+        showToast('Silme hatası: ' + err.message, true);
+        btn.disabled = false;
+        btn.textContent = 'Sil';
+      }
+    }
+
+    /* --------------------------------------------------
+       ADMİN — HAKKIMIZDA EDİTÖRÜ
+    -------------------------------------------------- */
+    async function loadAboutEditor() {
+      try {
+        const { data, error } = await sb
+          .from('content')
+          .select('value')
+          .eq('key', 'about_page')
+          .single();
+        if (error && error.code !== 'PGRST116') throw error; // 116 = satır bulunamadı
+        const md = data?.value || '';
+        document.getElementById('admin-editor').value = md;
+        document.getElementById('admin-preview').innerHTML = marked.parse(md);
+      } catch (err) {
+        showToast('Editör yüklenemedi: ' + err.message, true);
+      }
     }
 
     document.getElementById('admin-editor').addEventListener('input', function () {
       document.getElementById('admin-preview').innerHTML = marked.parse(this.value);
     });
 
-    document.getElementById('btn-save').addEventListener('click', () => {
-      aboutMarkdown = document.getElementById('admin-editor').value;
-      renderAbout();     // keep public page in sync
-      showToast();
+    document.getElementById('btn-save').addEventListener('click', async () => {
+      const md  = document.getElementById('admin-editor').value;
+      const btn = document.getElementById('btn-save');
+      btn.disabled = true;
+      btn.textContent = 'Kaydediliyor…';
+      try {
+        const { error } = await sb
+          .from('content')
+          .upsert({ key: 'about_page', value: md }, { onConflict: 'key' });
+        if (error) throw error;
+        aboutMarkdown = md;
+        document.getElementById('about-content').innerHTML = marked.parse(md);
+        showToast('Hakkımızda sayfası güncellendi.');
+      } catch (err) {
+        showToast('Kayıt hatası: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Değişiklikleri Kaydet';
+      }
     });
 
-    function showToast() {
-      const toast = document.getElementById('toast');
-      toast.classList.add('visible');
-      setTimeout(() => toast.classList.remove('visible'), 2800);
+    /* --------------------------------------------------
+       YARDIMCI — HTML ESCAPE
+    -------------------------------------------------- */
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     /* --------------------------------------------------
        INIT
     -------------------------------------------------- */
-    renderProducts();
-    renderAbout();
+    loadPublicProducts();
+    loadAboutPublic();
 
   </script>
 </body>
