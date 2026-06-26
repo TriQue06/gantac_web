@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GANTAC — Wearable Art</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    /* =====================================================
+       CSS CUSTOM PROPERTIES — BRAND PALETTE
+    ===================================================== */
+    :root {
+      --canvas-beige:  #F5F0E8;
+      --canvas-light:  #EDE7D8;
+      --denim-blue:    #2B3D5C;
+      --denim-mid:     #3D5278;
+      --charcoal:      #1C1C1C;
+      --charcoal-soft: #3A3A3A;
+      --white:         #FFFFFF;
+      --ink-gray:      #7A7A7A;
+      --divider:       #D8D0C4;
+
+      --font-serif:   'Georgia', 'Times New Roman', serif;
+      --font-sans:    'Helvetica Neue', 'Arial', sans-serif;
+      --font-mono:    'Courier New', 'Courier', monospace;
+
+      --nav-h:        68px;
+      --transition:   0.32s cubic-bezier(0.4, 0, 0.2, 1);
+      --radius-sm:    4px;
+      --radius-md:    8px;
+      --shadow-card:  0 2px 16px rgba(28,28,28,0.09);
+      --shadow-hover: 0 8px 32px rgba(28,28,28,0.16);
+    }
+
+    /* =====================================================
+       RESET & BASE
+    ===================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; font-size: 16px; }
+
+    body {
+      background: var(--canvas-beige);
+      color: var(--charcoal);
+      font-family: var(--font-sans);
+      line-height: 1.7;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img { display: block; max-width: 100%; }
+    a  { color: inherit; text-decoration: none; }
+    button { cursor: pointer; font-family: inherit; border: none; outline: none; }
+
+    /* =====================================================
+       NAVIGATION
+    ===================================================== */
+    #navbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      height: var(--nav-h);
+      background: rgba(245, 240, 232, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(1.25rem, 5vw, 4rem);
+    }
+
+    .nav-logo {
+      font-family: var(--font-serif);
+      font-size: 1.6rem;
+      letter-spacing: 0.28em;
+      color: var(--charcoal);
+      font-weight: 400;
+      user-select: none;
+    }
+
+    .nav-logo span {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--denim-blue);
+      border-radius: 50%;
+      margin-left: 3px;
+      vertical-align: middle;
+      margin-bottom: 3px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(1rem, 3vw, 2.5rem);
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--charcoal-soft);
+      font-weight: 500;
+      position: relative;
+      padding-bottom: 3px;
+      transition: color var(--transition);
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 0; height: 1px;
+      background: var(--denim-blue);
+      transition: width var(--transition);
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active { color: var(--denim-blue); }
+    .nav-links a:hover::after,
+    .nav-links a.active::after { width: 100%; }
+
+    .nav-links .admin-link {
+      padding: 0.42rem 1rem;
+      background: var(--denim-blue);
+      color: var(--white);
+      border-radius: var(--radius-sm);
+      letter-spacing: 0.1em;
+      transition: background var(--transition), transform var(--transition);
+    }
+
+    .nav-links .admin-link::after { display: none; }
+    .nav-links .admin-link:hover { background: var(--denim-mid); transform: translateY(-1px); color: var(--white); }
+
+    /* Mobile hamburger */
+    .nav-toggle {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      background: none;
+      padding: 4px;
+    }
+    .nav-toggle span {
+      display: block;
+      width: 24px; height: 2px;
+      background: var(--charcoal);
+      transition: var(--transition);
+    }
+
+    /* =====================================================
+       VIEWS — show/hide
+    ===================================================== */
+    .view { display: none; animation: fadeIn 0.4s ease; }
+    .view.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =====================================================
+       HERO (Products page header)
+    ===================================================== */
+    .hero {
+      text-align: center;
+      padding: clamp(3rem, 8vw, 6rem) clamp(1.25rem, 5vw, 4rem) clamp(2rem, 5vw, 3.5rem);
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .hero-eyebrow {
+      font-size: 0.7rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--ink-gray);
+      margin-bottom: 1rem;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      font-weight: 400;
+      color: var(--charcoal);
+      line-height: 1.2;
+      margin-bottom: 1.2rem;
+    }
+
+    .hero-sub {
+      max-width: 520px;
+      margin: 0 auto;
+      color: var(--ink-gray);
+      font-size: 0.97rem;
+    }
+
+    /* =====================================================
+       FILTER BAR
+    ===================================================== */
+    .filter-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 2rem clamp(1.25rem, 5vw, 4rem) 0;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 0.45rem 1.3rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid var(--divider);
+      background: transparent;
+      color: var(--charcoal-soft);
+      border-radius: 2rem;
+      transition: all var(--transition);
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+      background: var(--denim-blue);
+      border-color: var(--denim-blue);
+      color: var(--white);
+    }
+
+    /* =====================================================
+       PRODUCT GRID
+    ===================================================== */
+    .products-section {
+      padding: clamp(2rem, 4vw, 3rem) clamp(1.25rem, 5vw, 4rem) clamp(3rem, 6vw, 5rem);
+    }
+
+    #product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: clamp(1.2rem, 2.5vw, 2rem);
+    }
+
+    /* PRODUCT CARD */
+    .product-card {
+      background: var(--white);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      transition: transform var(--transition), box-shadow var(--transition);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .card-img-wrap {
+      overflow: hidden;
+      aspect-ratio: 3 / 3.6;
+      background: var(--canvas-light);
+      position: relative;
+    }
+
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .product-card:hover .card-img-wrap img { transform: scale(1.07); }
+
+    .card-badge {
+      position: absolute;
+      top: 12px; left: 12px;
+      font-size: 0.62rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: rgba(43, 61, 92, 0.88);
+      color: var(--white);
+      padding: 0.28rem 0.72rem;
+      border-radius: 2rem;
+      backdrop-filter: blur(6px);
+    }
+
+    .card-body {
+      padding: 1.3rem 1.4rem 1.6rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: var(--charcoal);
+      margin-bottom: 0.45rem;
+      line-height: 1.35;
+    }
+
+    .card-desc {
+      font-size: 0.84rem;
+      color: var(--ink-gray);
+      line-height: 1.65;
+      margin-bottom: 1.2rem;
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .card-price {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      color: var(--charcoal);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .card-btn {
+      font-size: 0.71rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0.5rem 1.1rem;
+      border: 1.5px solid var(--denim-blue);
+      color: var(--denim-blue);
+      background: transparent;
+      border-radius: var(--radius-sm);
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .card-btn:hover {
+      background: var(--denim-blue);
+      color: var(--white);
+    }
+
+    /* =====================================================
+       ABOUT VIEW
+    ===================================================== */
+    #view-about {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: clamp(3rem, 7vw, 5.5rem) clamp(1.25rem, 5vw, 3rem);
+    }
+
+    .about-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--denim-blue);
+      margin-bottom: 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .about-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--divider);
+      max-width: 80px;
+    }
+
+    /* Markdown output styles */
+    #about-content h1,
+    #about-content h2,
+    #about-content h3 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      color: var(--charcoal);
+      margin-top: 2.2rem;
+      margin-bottom: 0.8rem;
+      line-height: 1.25;
+    }
+
+    #about-content h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); margin-top: 0; }
+    #about-content h2 { font-size: clamp(1.3rem, 3vw, 1.75rem); }
+    #about-content h3 { font-size: 1.15rem; }
+
+    #about-content p {
+      color: var(--charcoal-soft);
+      font-size: 0.97rem;
+      line-height: 1.85;
+      margin-bottom: 1.4rem;
+    }
+
+    #about-content strong { color: var(--charcoal); font-weight: 600; }
+    #about-content em    { font-style: italic; color: var(--denim-mid); }
+
+    #about-content blockquote {
+      border-left: 3px solid var(--denim-blue);
+      padding: 0.6rem 1.5rem;
+      margin: 2rem 0;
+      background: var(--canvas-light);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    #about-content blockquote p {
+      margin-bottom: 0;
+      font-family: var(--font-serif);
+      font-size: 1.07rem;
+      color: var(--denim-blue);
+    }
+
+    #about-content ul, #about-content ol {
+      margin: 0 0 1.4rem 1.5rem;
+    }
+
+    #about-content li {
+      font-size: 0.97rem;
+      color: var(--charcoal-soft);
+      margin-bottom: 0.4rem;
+      line-height: 1.75;
+    }
+
+    #about-content hr {
+      border: none;
+      border-top: 1px solid var(--divider);
+      margin: 2.5rem 0;
+    }
+
+    /* =====================================================
+       ADMIN PANEL
+    ===================================================== */
+    #view-admin {
+      padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3rem);
+    }
+
+    .admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .admin-title {
+      font-family: var(--font-serif);
+      font-size: 1.65rem;
+      font-weight: 400;
+      color: var(--charcoal);
+    }
+
+    .admin-subtitle {
+      font-size: 0.8rem;
+      color: var(--ink-gray);
+      margin-top: 0.2rem;
+      letter-spacing: 0.06em;
+    }
+
+    .btn-save {
+      padding: 0.65rem 1.8rem;
+      background: var(--denim-blue);
+      color: var(--white);
+      font-size: 0.78rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      border-radius: var(--radius-sm);
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-save:hover { background: var(--denim-mid); transform: translateY(-1px); }
+
+    .btn-save.saved {
+      background: #3A7D55;
+    }
+
+    .editor-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      height: calc(100vh - 220px);
+      min-height: 420px;
+    }
+
+    .editor-pane, .preview-pane {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .pane-label {
+      padding: 0.65rem 1.1rem;
+      font-size: 0.67rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink-gray);
+      background: var(--canvas-light);
+      border-bottom: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pane-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--denim-blue);
+      opacity: 0.55;
+    }
+
+    #admin-editor {
+      flex: 1;
+      resize: none;
+      border: none;
+      background: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      line-height: 1.75;
+      padding: 1.25rem;
+      color: var(--charcoal);
+      outline: none;
+      width: 100%;
+    }
+
+    #admin-editor::placeholder { color: var(--divider); }
+
+    .preview-pane {
+      background: var(--white);
+    }
+
+    #admin-preview {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem 1.5rem;
+    }
+
+    /* admin preview inherits about-content styles */
+    #admin-preview h1,
+    #admin-preview h2,
+    #admin-preview h3 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      color: var(--charcoal);
+      margin-top: 1.5rem;
+      margin-bottom: 0.6rem;
+      line-height: 1.25;
+    }
+
+    #admin-preview h1 { font-size: 1.7rem; margin-top: 0; }
+    #admin-preview h2 { font-size: 1.25rem; }
+    #admin-preview h3 { font-size: 1rem; }
+
+    #admin-preview p {
+      color: var(--charcoal-soft);
+      font-size: 0.9rem;
+      line-height: 1.8;
+      margin-bottom: 1rem;
+    }
+
+    #admin-preview strong { color: var(--charcoal); font-weight: 600; }
+    #admin-preview em    { font-style: italic; color: var(--denim-mid); }
+
+    #admin-preview blockquote {
+      border-left: 3px solid var(--denim-blue);
+      padding: 0.5rem 1.2rem;
+      margin: 1.5rem 0;
+      background: var(--canvas-light);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    #admin-preview blockquote p {
+      margin-bottom: 0;
+      font-family: var(--font-serif);
+      font-size: 0.97rem;
+      color: var(--denim-blue);
+    }
+
+    #admin-preview ul, #admin-preview ol {
+      margin: 0 0 1rem 1.4rem;
+    }
+
+    #admin-preview li {
+      font-size: 0.9rem;
+      color: var(--charcoal-soft);
+      margin-bottom: 0.3rem;
+    }
+
+    #admin-preview hr {
+      border: none;
+      border-top: 1px solid var(--divider);
+      margin: 1.5rem 0;
+    }
+
+    /* Saved toast */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      padding: 0.8rem 1.5rem;
+      background: var(--charcoal);
+      color: var(--white);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+      z-index: 2000;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =====================================================
+       FOOTER
+    ===================================================== */
+    footer {
+      border-top: 1px solid var(--divider);
+      padding: 2.5rem clamp(1.25rem, 5vw, 4rem);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .footer-logo {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      letter-spacing: 0.22em;
+      color: var(--charcoal);
+    }
+
+    .footer-copy {
+      font-size: 0.75rem;
+      color: var(--ink-gray);
+      letter-spacing: 0.06em;
+    }
+
+    /* =====================================================
+       RESPONSIVE
+    ===================================================== */
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: var(--nav-h);
+        left: 0; right: 0;
+        background: rgba(245, 240, 232, 0.98);
+        flex-direction: column;
+        padding: 1.5rem 2rem 2rem;
+        gap: 1.4rem;
+        border-bottom: 1px solid var(--divider);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      }
+
+      .nav-links.open { display: flex; }
+      .nav-toggle { display: flex; }
+
+      #navbar { position: relative; }
+
+      .editor-split {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+
+      .editor-pane, .preview-pane {
+        height: 50vh;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .card-footer { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================
+       NAVIGATION
+  ===================================================== -->
+  <header>
+    <nav id="navbar" role="navigation" aria-label="Main navigation">
+      <a class="nav-logo" href="#" data-view="products" aria-label="GANTAC home">
+        GANTAC<span aria-hidden="true"></span>
+      </a>
+
+      <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" id="nav-toggle">
+        <span></span><span></span><span></span>
+      </button>
+
+      <ul class="nav-links" id="nav-links" role="list">
+        <li><a href="#" data-view="products" class="active" aria-current="page">Products</a></li>
+        <li><a href="#" data-view="about">About</a></li>
+        <li><a href="#" data-view="admin" class="admin-link">Admin Panel</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- =====================================================
+       MAIN CONTENT
+  ===================================================== -->
+  <main>
+
+    <!-- PRODUCTS VIEW -->
+    <section id="view-products" class="view active" role="main" aria-label="Products">
+
+      <div class="hero">
+        <p class="hero-eyebrow">Handcrafted · One of a Kind · Wearable Art</p>
+        <h1 class="hero-title">Every Piece Tells a Story</h1>
+        <p class="hero-sub">Hand-painted canvas bags and denim jackets created with intention. No two pieces are ever alike.</p>
+      </div>
+
+      <div class="filter-bar" role="group" aria-label="Filter products">
+        <button class="filter-btn active" data-filter="all">All Pieces</button>
+        <button class="filter-btn" data-filter="Bag">Canvas Bags</button>
+        <button class="filter-btn" data-filter="Denim Jacket">Denim Jackets</button>
+      </div>
+
+      <div class="products-section">
+        <div id="product-grid" aria-label="Product catalog" role="list"></div>
+      </div>
+
+    </section>
+
+    <!-- ABOUT VIEW -->
+    <article id="view-about" class="view" aria-label="About GANTAC">
+      <p class="about-label">Our Story</p>
+      <div id="about-content" role="region" aria-live="polite"></div>
+    </article>
+
+    <!-- ADMIN PANEL VIEW -->
+    <section id="view-admin" class="view" aria-label="Admin panel">
+
+      <div class="admin-header">
+        <div>
+          <h2 class="admin-title">Content Studio</h2>
+          <p class="admin-subtitle">Edit the About page — changes preview in real time</p>
+        </div>
+        <button class="btn-save" id="btn-save" aria-label="Save changes to About page">
+          Save Changes
+        </button>
+      </div>
+
+      <div class="editor-split">
+
+        <div class="editor-pane" role="region" aria-label="Markdown editor">
+          <div class="pane-label"><span class="pane-dot" aria-hidden="true"></span>Markdown Source</div>
+          <textarea id="admin-editor" aria-label="About page markdown source" placeholder="Start writing..."></textarea>
+        </div>
+
+        <div class="preview-pane" role="region" aria-label="Live preview">
+          <div class="pane-label"><span class="pane-dot" aria-hidden="true"></span>Live Preview</div>
+          <div id="admin-preview" aria-live="polite"></div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer role="contentinfo">
+    <span class="footer-logo">GANTAC</span>
+    <p class="footer-copy">© 2025 GANTAC Wearable Art. All rights reserved.</p>
+  </footer>
+
+  <!-- SAVE TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite">Changes saved successfully</div>
+
+
+  <!-- =====================================================
+       JAVASCRIPT
+  ===================================================== -->
+  <script>
+    'use strict';
+
+    /* --------------------------------------------------
+       PRODUCT DATA
+    -------------------------------------------------- */
+    const productsData = [
+      {
+        id: 1,
+        name: 'Soleil Canvas Tote',
+        category: 'Bag',
+        description: 'Sun-drenched brushstrokes in amber and ivory on raw canvas. A daily companion that carries your world in style.',
+        price: '3.500 TL',
+        imageUrl: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=600&q=80&fit=crop'
+      },
+      {
+        id: 2,
+        name: 'Indigo Bloom Jacket',
+        category: 'Denim Jacket',
+        description: 'Deep indigo washes meet hand-painted wildflower fields across a classic denim silhouette. Wearable, permanent art.',
+        price: '8.200 TL',
+        imageUrl: 'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=600&q=80&fit=crop'
+      },
+      {
+        id: 3,
+        name: 'Noir Sketch Crossbody',
+        category: 'Bag',
+        description: 'Minimalist charcoal line-art rendered on natural canvas. Architecture meets fashion in this understated crossbody.',
+        price: '2.900 TL',
+        imageUrl: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&q=80&fit=crop'
+      },
+      {
+        id: 4,
+        name: 'Terre Cotta Dreams Jacket',
+        category: 'Denim Jacket',
+        description: 'Earthy terracotta landscapes and abstract desert motifs hand-painted on an oversized denim jacket. Each piece unique.',
+        price: '9.800 TL',
+        imageUrl: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&q=80&fit=crop'
+      },
+      {
+        id: 5,
+        name: 'Azure Wave Shopper',
+        category: 'Bag',
+        description: 'Ocean-blue watercolor waves crash across a structured canvas shopper. Spacious, sturdy, and unmistakably original.',
+        price: '4.100 TL',
+        imageUrl: 'https://images.unsplash.com/photo-1566150905458-1bf1fc113f0d?w=600&q=80&fit=crop'
+      },
+      {
+        id: 6,
+        name: 'Midnight Garden Jacket',
+        category: 'Denim Jacket',
+        description: 'Botanicals in midnight ink — magnolias and trailing vines painted in fine detail on vintage-washed denim.',
+        price: '11.500 TL',
+        imageUrl: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=600&q=80&fit=crop'
+      },
+      {
+        id: 7,
+        name: 'Raw Canvas Mini Bag',
+        category: 'Bag',
+        description: 'Compact and considered. Abstract brushmarks in raw sienna and antique white on untreated canvas.',
+        price: '2.200 TL',
+        imageUrl: 'https://images.unsplash.com/photo-1611286868180-14985cb02ade?w=600&q=80&fit=crop'
+      },
+      {
+        id: 8,
+        name: 'Cobalt Patchwork Jacket',
+        category: 'Denim Jacket',
+        description: 'Cobalt blue geometric patchwork hand-painted to simulate layered denim squares. A statement in structured art.',
+        price: '10.200 TL',
+        imageUrl: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600&q=80&fit=crop'
+      }
+    ];
+
+    /* --------------------------------------------------
+       ABOUT PAGE MARKDOWN
+    -------------------------------------------------- */
+    let aboutMarkdown = `# Wearable Art, Born from Instinct
+
+At **GANTAC**, we believe fashion is the most intimate form of self-expression. Every bag stitched and every jacket painted carries a piece of the artist's soul — and of yours.
+
+---
+
+## Our Origin
+
+GANTAC began in a small Istanbul atelier, where a painter and a pattern-maker shared a table too narrow for both of them. Out of that beautiful collision came something neither expected: canvas and denim transformed into canvases for fine art.
+
+> *"Each piece is unique. Not as a marketing promise — but as an unchangeable truth."*
+
+We don't manufacture. We create.
+
+---
+
+## The Process
+
+Every GANTAC piece begins with raw material — unbleached canvas or unwashed denim — and a conversation. We ask: what does this person carry? What world do they walk through? Then we paint.
+
+- **Hand-painted** using archival-grade acrylic and textile inks
+- **Sealed** with UV-resistant medium to protect colour integrity
+- **Signed** on the interior by the artist who created it
+
+No two pieces share the same brushstroke. This is not artisanal aesthetics; it is artisanal truth.
+
+---
+
+## Sustainability
+
+We source canvas and denim from mills that meet rigorous environmental standards. Our pigments are water-based and non-toxic. Packaging is recycled kraft paper and natural twine — nothing more.
+
+---
+
+## Commission a Piece
+
+Your vision, our hands. GANTAC accepts a limited number of bespoke commissions each season. [Contact us](mailto:hello@gantac.com) to begin a conversation about your one-of-a-kind creation.
+
+---
+
+*GANTAC. Wear the art you are.*
+`;
+
+    /* --------------------------------------------------
+       VIEW ROUTER
+    -------------------------------------------------- */
+    const views      = document.querySelectorAll('.view');
+    const navLinks   = document.querySelectorAll('.nav-links a[data-view]');
+    const navLogoEl  = document.querySelector('.nav-logo');
+
+    function showView(viewId) {
+      views.forEach(v => {
+        v.classList.toggle('active', v.id === `view-${viewId}`);
+      });
+
+      navLinks.forEach(a => {
+        const isActive = a.dataset.view === viewId;
+        a.classList.toggle('active', isActive);
+        a.setAttribute('aria-current', isActive ? 'page' : 'false');
+      });
+
+      // Close mobile menu
+      document.getElementById('nav-links').classList.remove('open');
+      document.getElementById('nav-toggle').setAttribute('aria-expanded', 'false');
+
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      // If switching to about, ensure content is fresh
+      if (viewId === 'about') renderAbout();
+
+      // If switching to admin, prime the editor
+      if (viewId === 'admin') primeEditor();
+    }
+
+    // Attach nav link events
+    document.querySelectorAll('[data-view]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.preventDefault();
+        showView(el.dataset.view);
+      });
+    });
+
+    /* --------------------------------------------------
+       MOBILE MENU TOGGLE
+    -------------------------------------------------- */
+    const navToggle = document.getElementById('nav-toggle');
+    navToggle.addEventListener('click', () => {
+      const menu     = document.getElementById('nav-links');
+      const isOpen   = menu.classList.toggle('open');
+      navToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    /* --------------------------------------------------
+       PRODUCT RENDERING
+    -------------------------------------------------- */
+    let currentFilter = 'all';
+
+    function renderProducts(filter = 'all') {
+      currentFilter = filter;
+      const grid     = document.getElementById('product-grid');
+      const filtered = filter === 'all'
+        ? productsData
+        : productsData.filter(p => p.category === filter);
+
+      if (!filtered.length) {
+        grid.innerHTML = '<p style="color:var(--ink-gray);grid-column:1/-1;text-align:center;padding:3rem 0;">No pieces found.</p>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => `
+        <article class="product-card" role="listitem" aria-label="${p.name}">
+          <div class="card-img-wrap">
+            <img
+              src="${p.imageUrl}"
+              alt="${p.name} — ${p.category}"
+              loading="lazy"
+              onerror="this.src='https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=600&q=80&fit=crop'"
+            />
+            <span class="card-badge" aria-label="Category: ${p.category}">${p.category}</span>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${p.name}</h3>
+            <p class="card-desc">${p.description}</p>
+            <div class="card-footer">
+              <span class="card-price" aria-label="Price: ${p.price}">${p.price}</span>
+              <button class="card-btn" aria-label="View details for ${p.name}">View Details</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // Filter buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderProducts(btn.dataset.filter);
+      });
+    });
+
+    /* --------------------------------------------------
+       ABOUT — MARKDOWN RENDER
+    -------------------------------------------------- */
+    function renderAbout() {
+      const container = document.getElementById('about-content');
+      container.innerHTML = marked.parse(aboutMarkdown);
+    }
+
+    /* --------------------------------------------------
+       ADMIN PANEL
+    -------------------------------------------------- */
+    function primeEditor() {
+      const editor  = document.getElementById('admin-editor');
+      const preview = document.getElementById('admin-preview');
+      editor.value  = aboutMarkdown;
+      preview.innerHTML = marked.parse(aboutMarkdown);
+    }
+
+    document.getElementById('admin-editor').addEventListener('input', function () {
+      document.getElementById('admin-preview').innerHTML = marked.parse(this.value);
+    });
+
+    document.getElementById('btn-save').addEventListener('click', () => {
+      aboutMarkdown = document.getElementById('admin-editor').value;
+      renderAbout();     // keep public page in sync
+      showToast();
+    });
+
+    function showToast() {
+      const toast = document.getElementById('toast');
+      toast.classList.add('visible');
+      setTimeout(() => toast.classList.remove('visible'), 2800);
+    }
+
+    /* --------------------------------------------------
+       INIT
+    -------------------------------------------------- */
+    renderProducts();
+    renderAbout();
+
+  </script>
+</body>
+</html>
