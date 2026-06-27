@@ -95,6 +95,7 @@
     .nav-links a.active { color: var(--denim-blue); }
     .nav-links a:hover::after,
     .nav-links a.active::after { width: 100%; }
+    
     .nav-links .admin-link {
       padding: 0.42rem 1rem; background: var(--denim-blue);
       color: var(--white); border-radius: var(--radius-sm);
@@ -104,14 +105,19 @@
     .nav-links .admin-link::after { display: none; }
     .nav-links .admin-link:hover { background: var(--denim-mid); transform: translateY(-1px); color: var(--white); }
 
+    /* Hamburger Menü Butonu Geliştirmesi */
     .nav-toggle {
-      display: none; flex-direction: column; gap: 5px;
-      background: none; padding: 4px;
+      display: none; flex-direction: column; justify-content: center; gap: 5px;
+      background: none; padding: 8px; width: 40px; height: 40px; z-index: 1100;
     }
     .nav-toggle span {
       display: block; width: 24px; height: 2px;
-      background: var(--charcoal); transition: var(--transition);
+      background: var(--charcoal); transition: transform var(--transition), opacity var(--transition), background-color var(--transition);
     }
+    /* Hamburger Geçiş Animasyonları */
+    .nav-toggle.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .nav-toggle.open span:nth-child(2) { opacity: 0; }
+    .nav-toggle.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 
     /* =====================================================
        VIEWS
@@ -498,27 +504,43 @@
     .footer-copy  { font-size: 0.75rem; color: var(--ink-gray); letter-spacing: 0.06em; }
 
     /* =====================================================
-       RESPONSIVE
+       RESPONSIVE & MOBILE MEDIA QUERIES (Geliştirildi)
     ===================================================== */
     @media (max-width: 768px) {
-      .nav-links {
-        display: none; position: absolute; top: var(--nav-h); left: 0; right: 0;
-        flex-direction: column; align-items: flex-start;
-        background: rgba(245, 240, 232, 0.98);
-        padding: 1.5rem 2rem 2rem; gap: 1.4rem;
-        border-bottom: 1px solid var(--divider);
-        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-      }
-      .nav-links.open { display: flex; }
       .nav-toggle { display: flex; }
-      #navbar { position: relative; }
+      
+      .nav-links {
+        display: flex; position: fixed; top: var(--nav-h); left: 0; right: 0; bottom: 0;
+        flex-direction: column; align-items: center; justify-content: flex-start;
+        background: rgba(245, 240, 232, 0.98);
+        padding: 3rem 2rem; gap: 2rem;
+        border-bottom: 1px solid var(--divider);
+        box-shadow: 0 16px 32px rgba(0,0,0,0.1);
+        transform: translateX(100%);
+        transition: transform var(--transition);
+        z-index: 1000;
+      }
+      .nav-links.open { transform: translateX(0); }
+      .nav-links a { font-size: 1rem; }
+      .nav-links .admin-link { width: 100%; text-align: center; padding: 0.8rem; }
+      
+      #navbar { position: sticky; }
+      
       .product-form-grid { grid-template-columns: 1fr; }
       .product-form-grid .span-2 { grid-column: 1; }
-      .editor-split { grid-template-columns: 1fr; height: auto; }
-      .editor-pane, .preview-pane { height: 50vh; }
+      
+      /* Admin Editör Paneli Mobilde Alt Alta ve Daha Geniş */
+      .editor-split { grid-template-columns: 1fr; height: auto; gap: 2rem; }
+      .editor-pane, .preview-pane { height: 450px; }
     }
+    
     @media (max-width: 540px) {
-      .product-list-item { flex-wrap: wrap; }
+      .product-list-item { flex-direction: column; align-items: flex-start; gap: 1rem; padding: 1.2rem; }
+      .product-list-item .btn-delete { width: 100%; text-align: center; margin-top: 0.5rem; }
+      .admin-topbar { flex-direction: column; align-items: flex-start; gap: 1rem; }
+      .btn-logout { width: 100%; text-align: center; }
+      .filter-bar { justify-content: center; }
+      .toast { left: 1rem; right: 1rem; bottom: 1rem; text-align: center; }
     }
   </style>
 </head>
@@ -659,7 +681,7 @@
 
   <footer role="contentinfo">
     <span class="footer-logo">GANTAC</span>
-    <p class="footer-copy">© 2025 GANTAC Giyilebilir Sanat. Tüm hakları saklıdır.</p>
+    <p class="footer-copy">© 2025 GANTAC Giyilebilir Sanat. Tüm hakları sablıdır.</p>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -700,7 +722,9 @@
         a.classList.toggle('active', active);
         a.setAttribute('aria-current', active ? 'page' : 'false');
       });
+      // Menüyü kapat ve hamburger çizgisini sıfırla
       document.getElementById('nav-links').classList.remove('open');
+      document.getElementById('nav-toggle').classList.remove('open');
       document.getElementById('nav-toggle').setAttribute('aria-expanded', 'false');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -710,12 +734,13 @@
     });
 
     /* --------------------------------------------------
-       MOBİL MENU
+       MOBİL MENU (Hamburger Animasyonu ve Tetikleyici Entegre Edildi)
     -------------------------------------------------- */
-    document.getElementById('nav-toggle').addEventListener('click', () => {
-      const menu   = document.getElementById('nav-links');
+    document.getElementById('nav-toggle').addEventListener('click', function() {
+      const menu = document.getElementById('nav-links');
+      this.classList.toggle('open');
       const isOpen = menu.classList.toggle('open');
-      document.getElementById('nav-toggle').setAttribute('aria-expanded', String(isOpen));
+      this.setAttribute('aria-expanded', String(isOpen));
     });
 
     /* --------------------------------------------------
@@ -750,13 +775,11 @@
       loadAboutEditor();
     }
 
-    // Sayfa yüklenince mevcut oturumu kontrol et
     sb.auth.getSession().then(({ data: { session } }) => {
       if (session) showDashboard(session.user);
       else showLoginScreen();
     });
 
-    // Oturum değişikliklerini dinle
     sb.auth.onAuthStateChange((_event, session) => {
       if (session) showDashboard(session.user);
       else showLoginScreen();
@@ -808,7 +831,6 @@
       }
     }
 
-    /* 🛠️ TÜRKÇE VE BOŞLUK NORMALİZASYON FONKSİYONU */
     function getNormalizedCategory(catStr) {
       if (!catStr) return '';
       return catStr.trim()
@@ -829,7 +851,6 @@
         const norm = getNormalizedCategory(p.category);
         if (!seenNormalized.has(norm)) {
           seenNormalized.add(norm);
-          // İlk harfi estetik olarak büyük, kalanı düzgün formatta sakla
           const cleanCat = p.category.trim();
           const formattedDisplay = cleanCat.charAt(0).toUpperCase() + cleanCat.slice(1);
           cats.push({
@@ -866,7 +887,6 @@
       currentFilter = filter;
       const grid     = document.getElementById('product-grid');
       
-      // Filtreleme mantığını normalizasyona eşliyoruz
       const filtered = filter === 'all'
         ? allProducts
         : allProducts.filter(p => getNormalizedCategory(p.category) === filter);
@@ -984,7 +1004,6 @@
       btn.textContent = 'Kaydediliyor…';
 
       try {
-        // 1) Görseli Storage'a yükle
         const ext      = file.name.split('.').pop();
         const filePath = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
 
@@ -993,20 +1012,17 @@
           .upload(filePath, file, { cacheControl: '3600', upsert: false });
         if (uploadErr) throw uploadErr;
 
-        // 2) Public URL al
         const { data: urlData } = sb.storage
           .from('product-images')
           .getPublicUrl(filePath);
         const imageUrl = urlData.publicUrl;
 
-        // 3) Ürünü veritabanına kaydet
         const { error: insertErr } = await sb
           .from('products')
           .insert({ name, category, price, description: desc, image_url: imageUrl });
         if (insertErr) throw insertErr;
 
         showToast('Ürün başarıyla eklendi.');
-        // Formu temizle
         ['p-name','p-category','p-price','p-description'].forEach(id => {
           document.getElementById(id).value = '';
         });
@@ -1028,7 +1044,6 @@
       btn.disabled = true;
       btn.textContent = 'Siliniyor…';
       try {
-        // 1) Storage'dan görseli sil
         const filePath = imageUrl.split('/product-images/').pop();
         if (filePath) {
           const { error: storageErr } = await sb.storage
@@ -1037,7 +1052,6 @@
           if (storageErr) console.warn('Görsel silinirken uyarı:', storageErr.message);
         }
 
-        // 2) Veritabanından ürünü sil
         const { error: deleteErr } = await sb
           .from('products')
           .delete()
