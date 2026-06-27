@@ -184,7 +184,6 @@
     }
     .product-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
 
-    /* Fixed image: 700 × 1200 (7:12 ratio) */
     .card-img-wrap {
       overflow: hidden; width: 100%; aspect-ratio: 7 / 12;
       background: var(--canvas-light); position: relative;
@@ -219,7 +218,6 @@
       color: var(--charcoal); font-weight: 400;
     }
 
-    /* Empty/loading state */
     .grid-state {
       grid-column: 1 / -1; text-align: center;
       padding: 4rem 0; color: var(--ink-gray); font-size: 0.95rem;
@@ -340,7 +338,6 @@
     }
     .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
 
-    /* Admin tabs */
     .admin-tabs {
       display: flex; gap: 0; margin-bottom: 2rem;
       border-bottom: 1px solid var(--divider);
@@ -366,7 +363,6 @@
       font-weight: 400; color: var(--charcoal); margin-bottom: 1.4rem;
     }
 
-    /* Ürün ekleme formu */
     .product-form {
       background: var(--white); border-radius: var(--radius-md);
       padding: 1.6rem; box-shadow: var(--shadow-card); margin-bottom: 2.5rem;
@@ -386,7 +382,6 @@
     .btn-add:hover { background: var(--denim-mid); transform: translateY(-1px); }
     .btn-add:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
-    /* Ürün listesi */
     .product-list {
       display: flex; flex-direction: column; gap: 0.75rem;
     }
@@ -529,9 +524,6 @@
 </head>
 <body>
 
-  <!-- =====================================================
-       NAVIGATION
-  ===================================================== -->
   <header>
     <nav id="navbar" role="navigation" aria-label="Ana navigasyon">
       <a class="nav-logo" href="#" data-view="products" aria-label="GANTAC ana sayfa">
@@ -550,12 +542,8 @@
     </nav>
   </header>
 
-  <!-- =====================================================
-       MAIN
-  ===================================================== -->
   <main>
 
-    <!-- ÜRÜNLER -->
     <section id="view-products" class="view active" role="main" aria-label="Ürünler">
       <div class="hero">
         <p class="hero-eyebrow">El Yapımı · Tek Parça · Giyilebilir Sanat</p>
@@ -570,7 +558,6 @@
       </div>
     </section>
 
-    <!-- HAKKIMIZDA -->
     <article id="view-about" class="view" aria-label="GANTAC Hakkında">
       <p class="about-label">Hikâyemiz</p>
       <div id="about-content" role="region" aria-live="polite">
@@ -578,10 +565,8 @@
       </div>
     </article>
 
-    <!-- YÖNETİM PANELİ -->
     <section id="view-admin" class="view" aria-label="Yönetim Paneli">
 
-      <!-- GİRİŞ FORMU -->
       <div id="admin-login">
         <h2 class="login-title">Yönetici Girişi</h2>
         <p class="login-sub">Devam etmek için e-posta ve şifrenizi girin.</p>
@@ -598,7 +583,6 @@
         </form>
       </div>
 
-      <!-- YÖNETİM EKRANI -->
       <div id="admin-dashboard">
 
         <div class="admin-topbar">
@@ -609,13 +593,11 @@
           <button class="btn-logout" id="btn-logout">Çıkış Yap</button>
         </div>
 
-        <!-- SEKMELER -->
         <div class="admin-tabs" role="tablist">
           <button class="admin-tab active" data-tab="products" role="tab" aria-selected="true">Ürünler</button>
           <button class="admin-tab" data-tab="about" role="tab" aria-selected="false">Hakkımızda</button>
         </div>
 
-        <!-- ÜRÜN YÖNETİMİ SEKMESİ -->
         <div class="admin-tab-panel active" id="tab-products" role="tabpanel">
 
           <h3 class="admin-section-title">Yeni Ürün Ekle</h3>
@@ -651,7 +633,6 @@
           </div>
         </div>
 
-        <!-- HAKKIMIZDA SEKMESİ -->
         <div class="admin-tab-panel" id="tab-about" role="tabpanel">
           <div class="admin-header">
             <div>
@@ -672,8 +653,7 @@
           </div>
         </div>
 
-      </div><!-- /admin-dashboard -->
-    </section>
+      </div></section>
 
   </main>
 
@@ -684,9 +664,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- =====================================================
-       JAVASCRIPT
-  ===================================================== -->
   <script>
     'use strict';
 
@@ -779,7 +756,7 @@
       else showLoginScreen();
     });
 
-    // Oturum değişikliklerini dinle (sekme yenileme, token yenilenme vb.)
+    // Oturum değişikliklerini dinle
     sb.auth.onAuthStateChange((_event, session) => {
       if (session) showDashboard(session.user);
       else showLoginScreen();
@@ -831,11 +808,36 @@
       }
     }
 
+    /* 🛠️ TÜRKÇE VE BOŞLUK NORMALİZASYON FONKSİYONU */
+    function getNormalizedCategory(catStr) {
+      if (!catStr) return '';
+      return catStr.trim()
+        .replace(/İ/g, 'i')
+        .replace(/I/g, 'ı')
+        .toLowerCase();
+    }
+
     function buildFilterBar() {
       const bar = document.getElementById('filter-bar');
       bar.innerHTML = '';
+      
       const cats = [];
-      allProducts.forEach(p => { if (!cats.includes(p.category)) cats.push(p.category); });
+      const seenNormalized = new Set();
+
+      allProducts.forEach(p => {
+        if (!p.category) return;
+        const norm = getNormalizedCategory(p.category);
+        if (!seenNormalized.has(norm)) {
+          seenNormalized.add(norm);
+          // İlk harfi estetik olarak büyük, kalanı düzgün formatta sakla
+          const cleanCat = p.category.trim();
+          const formattedDisplay = cleanCat.charAt(0).toUpperCase() + cleanCat.slice(1);
+          cats.push({
+            display: formattedDisplay,
+            filter: norm
+          });
+        }
+      });
 
       const allBtn = document.createElement('button');
       allBtn.className = 'filter-btn active';
@@ -846,8 +848,8 @@
       cats.forEach(cat => {
         const btn = document.createElement('button');
         btn.className = 'filter-btn';
-        btn.dataset.filter = cat;
-        btn.textContent = cat;
+        btn.dataset.filter = cat.filter;
+        btn.textContent = cat.display;
         bar.appendChild(btn);
       });
 
@@ -863,9 +865,11 @@
     function renderProducts(filter = 'all') {
       currentFilter = filter;
       const grid     = document.getElementById('product-grid');
+      
+      // Filtreleme mantığını normalizasyona eşliyoruz
       const filtered = filter === 'all'
         ? allProducts
-        : allProducts.filter(p => p.category === filter);
+        : allProducts.filter(p => getNormalizedCategory(p.category) === filter);
 
       if (!filtered.length) {
         grid.innerHTML = '<p class="grid-state">Bu kategoride ürün bulunamadı.</p>';
@@ -1059,7 +1063,7 @@
           .select('value')
           .eq('key', 'about_page')
           .single();
-        if (error && error.code !== 'PGRST116') throw error; // 116 = satır bulunamadı
+        if (error && error.code !== 'PGRST116') throw error;
         const md = data?.value || '';
         document.getElementById('admin-editor').value = md;
         document.getElementById('admin-preview').innerHTML = marked.parse(md);
